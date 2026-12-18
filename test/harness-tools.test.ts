@@ -15,7 +15,7 @@ let root = "";
 const closers: Array<() => Promise<void>> = [];
 
 beforeEach(async () => {
-  root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "local-coding-mcp-harness-")));
+  root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "web-io-mcp-harness-")));
 });
 afterEach(async () => {
   for (const close of closers.splice(0)) await close();

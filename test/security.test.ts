@@ -52,7 +52,7 @@ async function expectRefused(name: string, args: Record<string, unknown>, messag
 }
 
 beforeAll(async () => {
-  base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "local-coding-mcp-security-")));
+  base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "web-io-mcp-security-")));
   root = path.join(base, "root");
   outside = path.join(base, "outside");
   await fs.mkdir(root);

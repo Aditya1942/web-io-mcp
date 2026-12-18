@@ -40,7 +40,7 @@ describe("file, search, and skill tools", () => {
   const alias = "proj";
 
   beforeAll(async () => {
-    root = await fs.mkdtemp(path.join(os.tmpdir(), "local-coding-mcp-tools-"));
+    root = await fs.mkdtemp(path.join(os.tmpdir(), "web-io-mcp-tools-"));
     await fs.mkdir(path.join(root, "src"), { recursive: true });
     await fs.mkdir(path.join(root, ".agents", "skills", "demo", "references"), { recursive: true });
     await fs.mkdir(path.join(root, ".cursor", "rules"), { recursive: true });

@@ -45,7 +45,7 @@ describe("OAuth", () => {
   });
 
   beforeEach(async () => {
-    dir = await fs.mkdtemp(path.join(os.tmpdir(), "local-coding-mcp-oauth-"));
+    dir = await fs.mkdtemp(path.join(os.tmpdir(), "web-io-mcp-oauth-"));
     await fs.mkdir(path.join(dir, "root"));
     await start();
   });

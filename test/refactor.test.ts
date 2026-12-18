@@ -19,11 +19,11 @@ const closers: Array<() => Promise<void>> = [];
 
 beforeAll(async () => {
   // A private log directory, so TTL sweeps here never touch other test files' logs.
-  logDir = await fs.mkdtemp(path.join(os.tmpdir(), "local-coding-mcp-joblogs-"));
+  logDir = await fs.mkdtemp(path.join(os.tmpdir(), "web-io-mcp-joblogs-"));
   configureJobLogs({ dir: logDir });
 });
 beforeEach(async () => {
-  root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "local-coding-mcp-refactor-")));
+  root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "web-io-mcp-refactor-")));
 });
 afterEach(async () => {
   for (const close of closers.splice(0)) await close();

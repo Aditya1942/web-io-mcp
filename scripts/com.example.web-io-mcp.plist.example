@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  launchd agent for local-coding-mcp.
+  launchd agent for web-io-mcp.
 
   1. Build once: npm run build
   2. Replace NODE_BIN below with the output of: which node
      (launchd does not load nvm or your shell PATH)
   3. Copy this file:
-       cp scripts/com.example.local-coding-mcp.plist.example ~/Library/LaunchAgents/com.example.local-coding-mcp.plist
+       cp scripts/com.example.web-io-mcp.plist.example ~/Library/LaunchAgents/com.example.web-io-mcp.plist
   4. Load it:
-       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.example.local-coding-mcp.plist
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.example.web-io-mcp.plist
 
   The process working directory is the repo, so dotenv loads .env from there.
-  Logs: ~/Library/Logs/local-coding-mcp.log
+  Logs: ~/Library/Logs/web-io-mcp.log
 -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.example.local-coding-mcp</string>
+  <string>com.example.web-io-mcp</string>
 
   <key>WorkingDirectory</key>
-  <string>/path/to/local-coding-mcp</string>
+  <string>/path/to/web-io-mcp</string>
 
   <key>ProgramArguments</key>
   <array>
     <string>/path/to/node</string>
-    <string>/path/to/local-coding-mcp/dist/index.js</string>
+    <string>/path/to/web-io-mcp/dist/index.js</string>
     <string>--http</string>
   </array>
 
@@ -39,9 +39,9 @@
   <integer>10</integer>
 
   <key>StandardOutPath</key>
-  <string>/Users/YOUR_USER/Library/Logs/local-coding-mcp.log</string>
+  <string>/Users/YOUR_USER/Library/Logs/web-io-mcp.log</string>
 
   <key>StandardErrorPath</key>
-  <string>/Users/YOUR_USER/Library/Logs/local-coding-mcp.err.log</string>
+  <string>/Users/YOUR_USER/Library/Logs/web-io-mcp.err.log</string>
 </dict>
 </plist>

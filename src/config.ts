@@ -291,10 +291,10 @@ function buildRoots(entries: Array<{ alias?: string; path: string; source: strin
   return roots;
 }
 
-export const USAGE = `local-coding-mcp — sandboxed local coding tools over MCP
+export const USAGE = `web-io-mcp — sandboxed local coding tools over MCP
 
 Usage:
-  local-coding-mcp [--http | --stdio] [options]
+  web-io-mcp [--http | --stdio] [options]
 
 Options:
   --http               Serve Streamable HTTP (default)
@@ -389,7 +389,7 @@ export function loadConfig(argv: string[] = process.argv.slice(2)): Config {
     noAuth: flags.noAuth,
     allowedHosts: splitList(env.MCP_ALLOWED_HOSTS),
     publicUrl: parsePublicUrl(env.MCP_PUBLIC_URL),
-    oauthStorePath: expandHome(env.MCP_OAUTH_STORE?.trim() || "~/.local-coding-mcp/oauth.json"),
+    oauthStorePath: expandHome(env.MCP_OAUTH_STORE?.trim() || "~/.web-io-mcp/oauth.json"),
     oauthRedirectHosts: [...DEFAULT_REDIRECT_HOSTS, ...splitList(env.MCP_OAUTH_REDIRECT_HOSTS)],
     roots,
     allowedRoots: roots.map((r) => r.path),

@@ -1,5 +1,5 @@
 {
-  "name": "local-coding-mcp",
+  "name": "web-io-mcp",
   "version": "1.0.0",
   "description": "Standalone Node.js + TypeScript MCP server for local coding tools",
   "author": "Aditya Parmar",
@@ -16,7 +16,7 @@
   ],
   "type": "module",
   "bin": {
-    "local-coding-mcp": "./dist/index.js"
+    "web-io-mcp": "./dist/index.js"
   },
   "scripts": {
     "dev": "tsx src/index.ts",

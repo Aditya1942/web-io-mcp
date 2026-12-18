@@ -116,7 +116,7 @@ export function createHttpApp(config: Config, upstreams?: UpstreamManager): expr
   const requireAuth = async (req: Request, res: Response, next: NextFunction) => {
     if (config.noAuth) return next();
     if (verifyBearerAuth(req, config.authToken)) return next();
-    let challenge = 'Bearer realm="local-coding-mcp"';
+    let challenge = 'Bearer realm="web-io-mcp"';
     if (oauth) {
       const token = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization?.trim() ?? "")?.[1];
       if (token) {

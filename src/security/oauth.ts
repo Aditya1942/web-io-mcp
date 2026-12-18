@@ -357,7 +357,7 @@ ${error ? `<p class="error" role="alert">${escapeHtml(error)}</p>` : ""}
     res.setHeader("Cache-Control", "no-store");
     res.status(status).type("html").send(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Connect local-coding-mcp</title><style>
+<title>Connect web-io-mcp</title><style>
 :root{color-scheme:light dark}
 body{font:16px/1.5 system-ui,sans-serif;max-width:26rem;margin:12vh auto;padding:0 1rem}
 h1{font-size:1.4rem}label{display:block;margin-bottom:.25rem}
@@ -414,7 +414,7 @@ export function createOAuth(options: OAuthOptions): {
     resource: provider.resourceUrl.href,
     authorization_servers: [metadata.issuer],
     scopes_supported: scopesSupported,
-    resource_name: "local-coding-mcp",
+    resource_name: "web-io-mcp",
   };
   router.get(["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"], (_req, res) => {
     res.json(resourceMetadata);

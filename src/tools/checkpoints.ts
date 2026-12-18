@@ -26,10 +26,10 @@ const MAX_UNTRACKED_BYTES = 200 * 1024 * 1024;
 const LOCK_FILE = "agent-checkpoints.lock";
 const STALE_LOCK_MS = 120_000;
 const IDENTITY = {
-  GIT_AUTHOR_NAME: "local-coding-mcp",
-  GIT_AUTHOR_EMAIL: "local-coding-mcp@localhost",
-  GIT_COMMITTER_NAME: "local-coding-mcp",
-  GIT_COMMITTER_EMAIL: "local-coding-mcp@localhost",
+  GIT_AUTHOR_NAME: "web-io-mcp",
+  GIT_AUTHOR_EMAIL: "web-io-mcp@localhost",
+  GIT_COMMITTER_NAME: "web-io-mcp",
+  GIT_COMMITTER_EMAIL: "web-io-mcp@localhost",
 };
 
 export interface CheckpointEntry {

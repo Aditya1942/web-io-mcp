@@ -20,7 +20,7 @@ const KILL_GRACE_MS = 2000;
 // Persisted job logs
 //
 // Every job's full output is also written to
-// `<tmpdir>/local-coding-mcp-jobs/<pid>-<startTime>/<jobId>.log` (directories 0700,
+// `<tmpdir>/web-io-mcp-jobs/<pid>-<startTime>/<jobId>.log` (directories 0700,
 // file 0600, created with O_EXCL): stdout and stderr interleaved in arrival order,
 // UTF-8, exactly what job_output shows, with no stream markers. Each server process
 // has its own subdirectory, so one process never deletes another's live logs. A log
@@ -31,7 +31,7 @@ const KILL_GRACE_MS = 2000;
 // directories of dead processes that are older than the TTL.
 // ---------------------------------------------------------------------------
 
-const LOG_DIR_NAME = "local-coding-mcp-jobs";
+const LOG_DIR_NAME = "web-io-mcp-jobs";
 export const MAX_LOG_FILE_BYTES = 64 * 1024 * 1024;
 /** Pause the job's output pipes while this much log data is waiting to be flushed. */
 const LOG_HIGH_WATER_BYTES = 4 * 1024 * 1024;
@@ -314,7 +314,7 @@ export class Job {
     const bytes = Buffer.byteLength(text, "utf8");
     if (this.logBytes + bytes > MAX_LOG_FILE_BYTES) {
       this.logCapped = true;
-      const marker = `\n[local-coding-mcp] log capped at ${MAX_LOG_FILE_BYTES} bytes; later output is not saved.\n`;
+      const marker = `\n[web-io-mcp] log capped at ${MAX_LOG_FILE_BYTES} bytes; later output is not saved.\n`;
       stream.write(marker);
       this.logBytes += Buffer.byteLength(marker);
       return;

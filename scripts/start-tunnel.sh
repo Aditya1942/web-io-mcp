@@ -10,7 +10,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 PUBLIC_HOST="${1:-}"
-TUNNEL_NAME="local-coding"
+TUNNEL_NAME="web-io"
 if [[ -n "${PUBLIC_HOST}" && ! "${PUBLIC_HOST}" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]]; then
   echo "Invalid hostname: ${PUBLIC_HOST}. Use a lowercase name such as mcp.example.com (no https://, no path)." >&2
   exit 1

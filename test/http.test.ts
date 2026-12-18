@@ -31,7 +31,7 @@ describe("HTTP transport", () => {
   const alias = "proj";
 
   beforeAll(async () => {
-    root = await fs.mkdtemp(path.join(os.tmpdir(), "local-coding-mcp-http-"));
+    root = await fs.mkdtemp(path.join(os.tmpdir(), "web-io-mcp-http-"));
     await fs.writeFile(path.join(root, "hello.txt"), "hi\n");
     const config = makeConfig([{ alias, path: root }], {
       transport: "http",
@@ -85,7 +85,7 @@ describe("HTTP transport", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { status: string; name: string; rootsCount: number };
     expect(body.status).toBe("ok");
-    expect(body.name).toBe("local-coding-mcp");
+    expect(body.name).toBe("web-io-mcp");
     expect(body.rootsCount).toBe(1);
   });
 
@@ -108,7 +108,7 @@ describe("HTTP transport", () => {
     const initBody = (await readBody(initRes)) as {
       result: { protocolVersion: string; serverInfo: { name: string }; capabilities: { tools?: unknown } };
     };
-    expect(initBody.result.serverInfo.name).toBe("local-coding-mcp");
+    expect(initBody.result.serverInfo.name).toBe("web-io-mcp");
     expect(initBody.result.protocolVersion).toBeTruthy();
     expect(initBody.result.capabilities.tools).toBeDefined();
 

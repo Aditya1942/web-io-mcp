@@ -1,4 +1,4 @@
-# local-coding-mcp
+# web-io-mcp
 
 Sandboxed MCP server for local coding tools. It exposes file, search, git, and skill tools over **stdio** or authenticated **Streamable HTTP**, and only inside directories you allow.
 
@@ -197,7 +197,7 @@ Only list servers you trust: this server runs the command in `.mcp.json` even wh
 | `MCP_ALLOWED_HOSTS` | empty | Host-header allowlist. Set this when a tunnel forwards a public `Host` |
 | `MCP_PUBLIC_URL` | empty | Public https origin (`https://mcp.example.com`). Turns on OAuth. `start-tunnel.sh <hostname>` sets it for you |
 | `MCP_OAUTH_REDIRECT_HOSTS` | empty | Extra hosts OAuth may return to, besides Gemini, Claude, and ChatGPT |
-| `MCP_OAUTH_STORE` | `~/.local-coding-mcp/oauth.json` | Registered OAuth clients and hashed tokens. Keep it outside the allowed roots |
+| `MCP_OAUTH_STORE` | `~/.web-io-mcp/oauth.json` | Registered OAuth clients and hashed tokens. Keep it outside the allowed roots |
 | `MCP_HOST` / `MCP_PORT` | `127.0.0.1` / `3847` | HTTP bind address. Keep the host on loopback and publish it with a tunnel |
 
 ## Expose over HTTPS
@@ -232,20 +232,20 @@ Named tunnel (stable hostname on your own domain, which must be active in your C
 ./scripts/start-tunnel.sh mcp.example.com
 ```
 
-The first run opens a Cloudflare login, creates the `local-coding` tunnel, and adds the DNS record. Later runs reuse them. The endpoint is `https://mcp.example.com/mcp`. If `MCP_ALLOWED_HOSTS` is set, add the hostname to it.
+The first run opens a Cloudflare login, creates the `web-io` tunnel, and adds the DNS record. Later runs reuse them. The endpoint is `https://mcp.example.com/mcp`. If `MCP_ALLOWED_HOSTS` is set, add the hostname to it.
 
 To set it up by hand instead, for example to run it as a service:
 
 ```bash
 cloudflared tunnel login
-cloudflared tunnel create local-coding
-cloudflared tunnel route dns local-coding mcp.example.com
+cloudflared tunnel create web-io
+cloudflared tunnel route dns web-io mcp.example.com
 ```
 
 Ingress in `~/.cloudflared/config.yml`:
 
 ```yaml
-tunnel: local-coding
+tunnel: web-io
 credentials-file: ~/.cloudflared/<tunnel-id>.json
 ingress:
   - hostname: mcp.example.com
@@ -253,7 +253,7 @@ ingress:
   - service: http_status:404
 ```
 
-If clients need OAuth, set `MCP_PUBLIC_URL=https://mcp.example.com` in `.env`. Run `npm run start:http` (or the launchd agent below), then `cloudflared tunnel run local-coding`. The endpoint is `https://mcp.example.com/mcp`.
+If clients need OAuth, set `MCP_PUBLIC_URL=https://mcp.example.com` in `.env`. Run `npm run start:http` (or the launchd agent below), then `cloudflared tunnel run web-io`. The endpoint is `https://mcp.example.com/mcp`.
 
 ### Tailscale Funnel
 
@@ -278,10 +278,10 @@ Build first (`npm run build`), then point the client at `dist/index.js --stdio`.
 ```json
 {
   "mcpServers": {
-    "local-coding": {
+    "web-io": {
       "command": "node",
       "args": [
-        "/path/to/local-coding-mcp/dist/index.js",
+        "/path/to/web-io-mcp/dist/index.js",
         "--stdio"
       ],
       "env": {
@@ -298,20 +298,20 @@ The same `mcpServers` entry goes in `~/Library/Application Support/Claude/claude
 
 ### T3 Code
 
-Add an MCP server named `local-coding` with:
+Add an MCP server named `web-io` with:
 
 - command: `node`
-- args: `/path/to/local-coding-mcp/dist/index.js`, `--stdio`
+- args: `/path/to/web-io-mcp/dist/index.js`, `--stdio`
 - env: `MCP_ALLOWED_ROOTS=/path/to/your/project`
 
 To use the HTTPS tunnel instead, set the server URL to `https://<your-tunnel>/mcp` and the header `Authorization` to `Bearer <MCP_AUTH_TOKEN>`.
 
 ## Run at login (macOS)
 
-`scripts/com.example.local-coding-mcp.plist.example` is a launchd agent. It runs `dist/index.js --http` with the repo as the working directory, so `.env` is loaded. Replace the node path with `which node` (launchd does not see nvm), copy the file to `~/Library/LaunchAgents/com.example.local-coding-mcp.plist`, then:
+`scripts/com.example.web-io-mcp.plist.example` is a launchd agent. It runs `dist/index.js --http` with the repo as the working directory, so `.env` is loaded. Replace the node path with `which node` (launchd does not see nvm), copy the file to `~/Library/LaunchAgents/com.example.web-io-mcp.plist`, then:
 
 ```bash
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.example.local-coding-mcp.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.example.web-io-mcp.plist
 ```
 
 ## Development

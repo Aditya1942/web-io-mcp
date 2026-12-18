@@ -28,7 +28,7 @@ describe("Sandbox path checks", () => {
   let sandbox: Sandbox;
 
   beforeAll(async () => {
-    base = await fs.mkdtemp(path.join(os.tmpdir(), "local-coding-mcp-sandbox-"));
+    base = await fs.mkdtemp(path.join(os.tmpdir(), "web-io-mcp-sandbox-"));
     root = path.join(base, "root");
     root2 = path.join(base, "root2");
     outside = path.join(base, "outside");

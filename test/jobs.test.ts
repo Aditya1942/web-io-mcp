@@ -19,7 +19,7 @@ describe("jobs and batch file tools over HTTP", () => {
   let url: URL;
 
   beforeAll(async () => {
-    root = await fs.mkdtemp(path.join(os.tmpdir(), "local-coding-mcp-jobs-"));
+    root = await fs.mkdtemp(path.join(os.tmpdir(), "web-io-mcp-jobs-"));
     httpServer = await startHttpServer(
       makeConfig([{ alias: "proj", path: root }], {
         transport: "http",
