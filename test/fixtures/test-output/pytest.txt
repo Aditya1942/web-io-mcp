@@ -1,0 +1,40 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.1, pytest-8.3.2, pluggy-1.5.0
+rootdir: /proj
+configfile: pyproject.toml
+collected 9 items
+
+tests/test_math.py ..F.s                                                 [ 55%]
+tests/test_str.py .F.x                                                   [100%]
+
+=================================== FAILURES ===================================
+_________________________________ test_divide __________________________________
+
+    def test_divide():
+>       assert divide(4, 2) == 3
+E       assert 2.0 == 3
+E        +  where 2.0 = divide(4, 2)
+
+tests/test_math.py:12: AssertionError
+______________________________ TestStr.test_upper ______________________________
+
+self = <tests.test_str.TestStr object at 0x1048a1d30>
+
+    def test_upper(self):
+>       assert helper("a") == "B"
+
+tests/test_str.py:8: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+s = 'a'
+
+    def helper(s):
+>       raise ValueError("bad input: " + s)
+E       ValueError: bad input: a
+
+src/strings.py:3: ValueError
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_math.py:20: needs network
+FAILED tests/test_math.py::test_divide - assert 2.0 == 3
+FAILED tests/test_str.py::TestStr::test_upper - ValueError: bad input: a
+============= 2 failed, 5 passed, 1 skipped, 1 xfailed in 0.12s ==============

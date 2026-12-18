@@ -1,0 +1,47 @@
+{
+  "name": "local-coding-mcp",
+  "version": "1.0.0",
+  "description": "Standalone Node.js + TypeScript MCP server for local coding tools",
+  "author": "Aditya Parmar",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aditya1942/web-io-mcp.git"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "coding",
+    "typescript"
+  ],
+  "type": "module",
+  "bin": {
+    "local-coding-mcp": "./dist/index.js"
+  },
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "start:http": "node dist/index.js --http",
+    "start:stdio": "node dist/index.js --stdio",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "postbuild": "node -e \"import('node:fs').then(f=>f.chmodSync('dist/index.js',0o755))\""
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

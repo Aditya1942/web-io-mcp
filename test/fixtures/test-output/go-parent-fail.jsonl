@@ -1,0 +1,11 @@
+{"Action":"run","Package":"ex/p","Test":"TestParent"}
+{"Action":"output","Package":"ex/p","Test":"TestParent","Output":"=== RUN   TestParent\n"}
+{"Action":"run","Package":"ex/p","Test":"TestParent/child"}
+{"Action":"output","Package":"ex/p","Test":"TestParent/child","Output":"=== RUN   TestParent/child\n"}
+{"Action":"output","Package":"ex/p","Test":"TestParent/child","Output":"    --- PASS: TestParent/child (0.00s)\n"}
+{"Action":"pass","Package":"ex/p","Test":"TestParent/child","Elapsed":0}
+{"Action":"output","Package":"ex/p","Test":"TestParent","Output":"    a_test.go:12: parent broke\n"}
+{"Action":"output","Package":"ex/p","Test":"TestParent","Output":"--- FAIL: TestParent (0.00s)\n"}
+{"Action":"fail","Package":"ex/p","Test":"TestParent","Elapsed":0}
+{"Action":"output","Package":"ex/p","Output":"FAIL\tex/p\t0.003s\n"}
+{"Action":"fail","Package":"ex/p","Elapsed":0.003}

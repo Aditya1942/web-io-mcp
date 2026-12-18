@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment variables
+.env
+
+# macOS metadata
+.DS_Store
+
+# Logs
+*.log
+
+# Environment variants
+.env.*
+!.env.example
+
+# Python / virtualenvs
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Caches and tooling
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.eslintcache
+*.tsbuildinfo
+coverage/
+
+# IDE
+.idea/
+.vscode/
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3

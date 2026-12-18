@@ -1,0 +1,82 @@
+#!/usr/bin/env node
+import type { Server as HttpServer } from "node:http";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { ConfigError, USAGE, loadConfig } from "./config.js";
+import { startHttpServer } from "./transports/http.js";
+import { startStdioServer } from "./transports/stdio.js";
+import { UpstreamManager } from "./upstream/manager.js";
+import { stopAllJobs } from "./util/jobs.js";
+import { log } from "./util/logger.js";
+
+async function main(): Promise<void> {
+  const argv = process.argv.slice(2);
+  if (argv.includes("--help") || argv.includes("-h")) {
+    process.stderr.write(USAGE);
+    return;
+  }
+
+  let config;
+  try {
+    config = loadConfig(argv);
+  } catch (err) {
+    if (err instanceof ConfigError) {
+      process.stderr.write(`Configuration error: ${err.message}\n`);
+      process.exit(1);
+    }
+    throw err;
+  }
+
+  let httpServer: HttpServer | undefined;
+  let mcpServer: McpServer | undefined;
+
+  // Project MCP servers start once, before any client connects, so their tools are listed from the first request.
+  const upstreams = config.upstreams.length ? new UpstreamManager(config) : undefined;
+  await upstreams?.start();
+
+  if (config.transport === "stdio") {
+    mcpServer = await startStdioServer(config, upstreams);
+    // Exit when the client closes our stdin.
+    process.stdin.on("end", () => void shutdown("stdin closed"));
+  } else {
+    httpServer = await startHttpServer(config, upstreams);
+  }
+
+  let shuttingDown = false;
+  async function shutdown(reason: string): Promise<void> {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    log.info(`Shutting down (${reason})`);
+    const force = setTimeout(() => process.exit(0), 5000);
+    force.unref();
+    try {
+      await stopAllJobs();
+      await upstreams?.close();
+      await mcpServer?.close();
+      if (httpServer) {
+        await new Promise<void>((resolve) => {
+          httpServer!.close(() => resolve());
+          httpServer!.closeIdleConnections?.();
+        });
+      }
+    } finally {
+      process.exit(0);
+    }
+  }
+
+  process.on("SIGINT", () => void shutdown("SIGINT"));
+  process.on("SIGTERM", () => void shutdown("SIGTERM"));
+}
+
+process.on("unhandledRejection", (reason) => {
+  log.error("Unhandled promise rejection", { error: (reason as Error)?.stack ?? String(reason) });
+});
+
+main().catch((err) => {
+  const e = err as NodeJS.ErrnoException;
+  if (e?.code === "EADDRINUSE") {
+    process.stderr.write(`Port already in use: ${e.message}\n`);
+  } else {
+    process.stderr.write(`Fatal: ${e?.stack ?? String(err)}\n`);
+  }
+  process.exit(1);
+});

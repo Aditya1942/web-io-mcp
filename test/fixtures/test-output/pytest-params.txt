@@ -1,0 +1,28 @@
+============================= test session starts ==============================
+collected 3 items
+
+tests/test_p.py F.F                                                      [100%]
+
+=================================== FAILURES ===================================
+________________________________ test_sp[a b] __________________________________
+
+s = 'a b'
+
+    def test_sp(s):
+>       assert s == "ab"
+E       AssertionError: assert 'a b' == 'ab'
+
+tests/test_p.py:4: AssertionError
+____________________________ test_eq[x::y-z[w]] ________________________________
+
+v = 'x::y-z[w]'
+
+    def test_eq(v):
+>       raise AssertionError("nope")
+E       AssertionError: nope
+
+tests/test_p.py:9: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_p.py::test_sp[a b] - assert 'a b' == 'ab'
+FAILED tests/test_p.py::test_eq[x::y-z[w]] - AssertionError: nope
+========================= 2 failed, 1 passed in 0.05s ==========================

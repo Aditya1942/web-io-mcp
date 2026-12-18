@@ -1,0 +1,32 @@
+   Compiling calc v0.1.0 (/proj)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.52s
+     Running unittests src/lib.rs (target/debug/deps/calc-1a2b3c4d)
+
+running 5 tests
+test tests::adds ... ok
+test tests::divides ... FAILED
+test tests::slow ... ignored, needs a database
+test tests::panics ... FAILED
+test tests::subtracts ... ok
+
+failures:
+
+---- tests::divides stdout ----
+
+thread 'tests::divides' panicked at src/lib.rs:20:9:
+assertion `left == right` failed
+  left: 2
+ right: 3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- tests::panics stdout ----
+thread 'tests::panics' panicked at 'index out of bounds: the len is 3 but the index is 7', src/lib.rs:31:5
+
+
+failures:
+    tests::divides
+    tests::panics
+
+test result: FAILED. 2 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--lib`

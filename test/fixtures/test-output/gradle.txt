@@ -1,0 +1,30 @@
+> Task :app:compileKotlin UP-TO-DATE
+> Task :app:compileTestKotlin
+> Task :app:test
+
+com.example.CalculatorTest > dividesByZero() FAILED
+    java.lang.ArithmeticException: / by zero
+        at com.example.Calculator.divide(Calculator.kt:12)
+        at com.example.CalculatorTest.dividesByZero(CalculatorTest.kt:20)
+
+com.example.CalculatorTest > subtracts() FAILED
+    org.opentest4j.AssertionFailedError: expected: <2> but was: <3>
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at app//org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:150)
+        at app//com.example.CalculatorTest.subtracts(CalculatorTest.kt:15)
+
+6 tests completed, 2 failed, 1 skipped
+
+> Task :app:test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:test'.
+> There were failing tests. See the report at: file:///proj/app/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 3s
+4 actionable tasks: 2 executed, 2 up-to-date

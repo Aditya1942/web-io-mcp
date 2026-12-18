@@ -1,0 +1,44 @@
+
+ RUN  v2.1.8 /proj
+
+ [32m✓[39m src/util.test.ts (3 tests) 4ms
+ ❯ src/math.test.ts (4 tests | 1 failed | 1 skipped) 9ms
+   ✓ math > adds 1ms
+   × math > divides 3ms
+     → expected 2 to be 3 // Object.is equality
+   ↓ math > later
+ ❯ src/broken.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/broken.test.ts [ src/broken.test.ts ]
+Error: Failed to load url ./missing (resolved id: ./missing) in /proj/src/broken.test.ts. Does the file exist?
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/dep.js:51969:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ [41m[1m FAIL [22m[49m src/math.test.ts > math > divides
+AssertionError: expected 2 to be 3 // Object.is equality
+
+- Expected
++ Received
+
+- 3
++ 2
+
+ ❯ src/math.test.ts:9:23
+      7|   });
+      8|   it('divides', () => {
+      9|     expect(divide(4, 2)).toBe(3);
+       |                       ^
+     10|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+ Test Files  2 failed | 1 passed (3)
+      Tests  [1m[31m1 failed[39m[22m | [1m[32m5 passed[39m[22m | 1 skipped (7)
+   Start at  10:15:02
+   Duration  412ms (transform 40ms, setup 0ms, collect 60ms, tests 13ms, environment 0ms, prepare 90ms)
+
