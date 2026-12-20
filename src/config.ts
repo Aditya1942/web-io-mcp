@@ -55,6 +55,16 @@ export interface Config {
   upstreamTimeoutMs: number;
   /** How long a finished job's saved output log is kept on disk. */
   jobLogTtlMs: number;
+  /** Register the Playwright browser tools (Browser Driving). */
+  enableBrowser: boolean;
+  /** Show the browser window instead of running headless. */
+  browserHeaded: boolean;
+  /** Browser Profile: saved logins and cookies. Always outside every root. */
+  browserProfileDir: string;
+  /** Close the Shared Browser after this long without a browser call. */
+  browserIdleMs: number;
+  /** Extra @playwright/mcp capability groups on top of core, tabs and testing. */
+  browserCaps: string[];
 }
 
 export class ConfigError extends Error {
@@ -63,6 +73,9 @@ export class ConfigError extends Error {
     this.name = "ConfigError";
   }
 }
+
+/** Optional @playwright/mcp tool groups a user may add with MCP_BROWSER_CAPS. */
+export const OPTIONAL_BROWSER_CAPS = ["storage", "devtools", "vision", "network", "pdf"] as const;
 
 export const DEFAULT_DENY_PATTERNS = [
   ".env",
@@ -234,6 +247,35 @@ function parseUpstreams(value: string | undefined): UpstreamRef[] {
   return refs;
 }
 
+function parseBrowserCaps(value: string | undefined): string[] {
+  const caps = [...new Set(splitList(value).map((c) => c.toLowerCase()))];
+  const allowed: readonly string[] = OPTIONAL_BROWSER_CAPS;
+  const bad = caps.filter((c) => !allowed.includes(c));
+  if (bad.length) {
+    throw new ConfigError(`MCP_BROWSER_CAPS has unknown group(s) ${bad.join(", ")} (allowed: ${allowed.join(", ")}).`);
+  }
+  return caps;
+}
+
+function parseProfileDir(value: string | undefined, roots: ProjectRoot[]): string {
+  const dir = path.resolve(expandHome(value?.trim() || "~/.web-io-mcp/browser-profile"));
+  // The folder may not exist yet: resolve symlinks on its nearest existing ancestor.
+  let existing = dir;
+  while (!fs.existsSync(existing) && path.dirname(existing) !== existing) existing = path.dirname(existing);
+  const real = path.join(fs.realpathSync(existing), path.relative(existing, dir));
+  for (const root of roots) {
+    for (const candidate of [dir, real]) {
+      const rel = path.relative(root.path, candidate);
+      if (rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel))) {
+        throw new ConfigError(
+          `MCP_BROWSER_PROFILE must be outside every root (it holds browser logins); "${candidate}" is inside ${root.alias}.`,
+        );
+      }
+    }
+  }
+  return dir;
+}
+
 function expandHome(p: string): string {
   if (p === "~") return os.homedir();
   if (p.startsWith("~/")) return path.join(os.homedir(), p.slice(2));
@@ -307,7 +349,8 @@ Options:
   -h, --help           Show this help
 
 Environment: see .env.example (MCP_AUTH_TOKEN, MCP_ALLOWED_ROOTS, MCP_PROJECTS,
-MCP_READ_ONLY, MCP_ALLOW_DELETE, MCP_ENABLE_SHELL, MCP_SHELL_ALLOWLIST, ...).
+MCP_READ_ONLY, MCP_ALLOW_DELETE, MCP_ENABLE_SHELL, MCP_SHELL_ALLOWLIST,
+MCP_ENABLE_BROWSER, MCP_BROWSER_HEADED, ...).
 `;
 
 export function loadConfig(argv: string[] = process.argv.slice(2)): Config {
@@ -407,6 +450,11 @@ export function loadConfig(argv: string[] = process.argv.slice(2)): Config {
     upstreams: parseUpstreams(env.MCP_UPSTREAMS),
     upstreamTimeoutMs: parsePositiveInt(env.MCP_UPSTREAM_TIMEOUT_MS, 300_000, "MCP_UPSTREAM_TIMEOUT_MS"),
     jobLogTtlMs: parsePositiveInt(env.MCP_JOB_LOG_TTL_MS, 3_600_000, "MCP_JOB_LOG_TTL_MS"),
+    enableBrowser: env.MCP_ENABLE_BROWSER?.trim().toLowerCase() !== "false",
+    browserHeaded: parseBool(env.MCP_BROWSER_HEADED),
+    browserProfileDir: parseProfileDir(env.MCP_BROWSER_PROFILE, roots),
+    browserIdleMs: parsePositiveInt(env.MCP_BROWSER_IDLE_MS, 600_000, "MCP_BROWSER_IDLE_MS"),
+    browserCaps: parseBrowserCaps(env.MCP_BROWSER_CAPS),
     denyPatterns: allowSensitive ? [] : [...DEFAULT_DENY_PATTERNS, ...splitList(env.MCP_DENY_PATTERNS)],
   };
 }
@@ -425,5 +473,6 @@ export function capabilitiesOf(config: Config) {
     shellTimeoutMs: config.shellTimeoutMs,
     shellMaxTimeoutMs: config.shellMaxTimeoutMs,
     sensitiveFilesBlocked: !config.allowSensitive,
+    browser: config.enableBrowser,
   };
 }

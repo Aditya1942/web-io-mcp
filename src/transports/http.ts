@@ -11,6 +11,7 @@ import { createOAuth } from "../security/oauth.js";
 import { verifyBearerAuth } from "../security/sandbox.js";
 import { log } from "../util/logger.js";
 import type { UpstreamManager } from "../upstream/manager.js";
+import type { BrowserManager } from "../browser/manager.js";
 
 /** Below Cloudflare's 100 MB request cap, with room for JSON escaping of large writes. */
 const MAX_BODY_MB = 64;
@@ -44,7 +45,7 @@ function normalizeAcceptHeader(req: IncomingMessage): void {
   else raw.push("Accept", value);
 }
 
-export function createHttpApp(config: Config, upstreams?: UpstreamManager): express.Express {
+export function createHttpApp(config: Config, upstreams?: UpstreamManager, browser?: BrowserManager): express.Express {
   const app = express();
   app.disable("x-powered-by");
   // The tunnel connects from loopback; trusting only that hop gives rate limits the real client IP.
@@ -144,7 +145,7 @@ export function createHttpApp(config: Config, upstreams?: UpstreamManager): expr
     // follow, so proxies and clients never see a silent connection while a tool works.
     const stream = req.body?.method === "tools/call" && String(req.headers.accept ?? "").includes("text/event-stream");
     normalizeAcceptHeader(req);
-    const server = createMcpServer(config, upstreams);
+    const server = createMcpServer(config, upstreams, browser);
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: !stream,
@@ -188,8 +189,12 @@ export function createHttpApp(config: Config, upstreams?: UpstreamManager): expr
   return app;
 }
 
-export async function startHttpServer(config: Config, upstreams?: UpstreamManager): Promise<HttpServer> {
-  const app = createHttpApp(config, upstreams);
+export async function startHttpServer(
+  config: Config,
+  upstreams?: UpstreamManager,
+  browser?: BrowserManager,
+): Promise<HttpServer> {
+  const app = createHttpApp(config, upstreams, browser);
   return new Promise((resolve, reject) => {
     const httpServer = app.listen(config.port, config.host, (err?: Error) => {
       if (err) return reject(err);

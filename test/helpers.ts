@@ -35,6 +35,11 @@ export function makeConfig(rootPaths: ProjectRoot[], overrides: Partial<Config> 
     upstreams: [],
     upstreamTimeoutMs: 300_000,
     jobLogTtlMs: 3_600_000,
+    enableBrowser: false,
+    browserHeaded: false,
+    browserProfileDir: "/nonexistent/browser-profile",
+    browserIdleMs: 600_000,
+    browserCaps: [],
     ...overrides,
   };
 }

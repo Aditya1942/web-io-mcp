@@ -29,12 +29,14 @@
     "postbuild": "node -e \"import('node:fs').then(f=>f.chmodSync('dist/index.js',0o755))\""
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.0.0"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@playwright/mcp": "0.0.88",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "playwright": "1.67.0-alpha-2026-12-17",
     "zod": "^4.6.7"
   },
   "devDependencies": {

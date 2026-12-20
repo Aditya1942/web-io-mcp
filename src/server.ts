@@ -13,13 +13,15 @@ import { registerTestTools } from "./tools/tests.js";
 import { registerCheckpointTools } from "./tools/checkpoints.js";
 import { registerAgentStateTools } from "./tools/agent-state.js";
 import { registerUpstreamTools } from "./tools/upstream.js";
+import { registerBrowserTools } from "./tools/browser.js";
+import type { BrowserManager } from "./browser/manager.js";
 import type { UpstreamManager } from "./upstream/manager.js";
 import { configureJobLogs } from "./util/jobs.js";
 
 export { SERVER_NAME, SERVER_VERSION } from "./version.js";
 import { SERVER_NAME, SERVER_VERSION } from "./version.js";
 
-function buildInstructions(config: Config, upstreams?: UpstreamManager): string {
+function buildInstructions(config: Config, upstreams?: UpstreamManager, browser?: BrowserManager): string {
   const roots = config.roots.map((r) => `- ${r.alias}`).join("\n");
   const caps = [
     config.readOnly ? "read-only (no writes)" : "writes enabled",
@@ -57,7 +59,12 @@ function buildInstructions(config: Config, upstreams?: UpstreamManager): string 
             .join(", ")}. upstream_servers shows their status and reconnects them.`,
         ]
       : []),
-    `Capabilities: ${caps}.`,
+    ...(browser
+      ? [
+          "A shared Chromium browser is available through the browser_* tools, for driving and reviewing web apps (local dev servers and deployed sites). Call browser_navigate, then browser_snapshot to get the page's accessibility tree with element refs (action results show only what changed and link the full snapshot to a server-side file you cannot open), and act with browser_click / browser_type / browser_fill_form using those refs. Use browser_take_screenshot to look at the UI, and the browser_verify_* tools for pass/fail checks. The browser is shared by every client, and logins persist between sessions.",
+        ]
+      : []),
+    `Capabilities: ${caps}${browser ? "; browser enabled" : ""}.`,
   ].join("\n\n");
 }
 
@@ -65,12 +72,12 @@ function buildInstructions(config: Config, upstreams?: UpstreamManager): string 
  * Build a fully-configured MCP server. Cheap enough to create per request, which
  * is how the stateless HTTP transport uses it.
  */
-export function createMcpServer(config: Config, upstreams?: UpstreamManager): McpServer {
+export function createMcpServer(config: Config, upstreams?: UpstreamManager, browser?: BrowserManager): McpServer {
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
     {
       capabilities: { tools: {} },
-      instructions: buildInstructions(config, upstreams),
+      instructions: buildInstructions(config, upstreams, browser),
     },
   );
   const ctx = { server, config, sandbox: new Sandbox(config) };
@@ -88,6 +95,7 @@ export function createMcpServer(config: Config, upstreams?: UpstreamManager): Mc
   registerCheckpointTools(ctx);
   registerAgentStateTools(ctx);
   if (upstreams?.size) registerUpstreamTools(ctx, upstreams);
+  if (browser) registerBrowserTools(ctx, browser);
 
   return server;
 }

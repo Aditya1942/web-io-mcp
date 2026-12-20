@@ -205,7 +205,7 @@ export function resolveUpstreams(
 }
 
 /** Wrap an upstream JSON Schema so McpServer advertises it as-is and passes arguments through. */
-function passThroughSchema(jsonSchema: Tool["inputSchema"]): z.ZodObject {
+export function passThroughSchema(jsonSchema: Tool["inputSchema"]): z.ZodObject {
   const { $schema: _ignored, ...rest } = jsonSchema as Record<string, unknown>;
   return z.looseObject({}).meta({ ...rest, type: "object" });
 }

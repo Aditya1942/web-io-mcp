@@ -5,6 +5,7 @@ import { ConfigError, USAGE, loadConfig } from "./config.js";
 import { startHttpServer } from "./transports/http.js";
 import { startStdioServer } from "./transports/stdio.js";
 import { UpstreamManager } from "./upstream/manager.js";
+import { BrowserManager } from "./browser/manager.js";
 import { stopAllJobs } from "./util/jobs.js";
 import { log } from "./util/logger.js";
 
@@ -33,12 +34,26 @@ async function main(): Promise<void> {
   const upstreams = config.upstreams.length ? new UpstreamManager(config) : undefined;
   await upstreams?.start();
 
+  // Browser tools are listed from the first request too; Chromium itself starts on the first browser call.
+  // A failure here (e.g. a broken install) disables the browser tools but never stops the server.
+  let browser: BrowserManager | undefined;
+  if (config.enableBrowser) {
+    const candidate = new BrowserManager(config);
+    try {
+      await candidate.start();
+      browser = candidate;
+    } catch (err) {
+      log.warn(`browser tools disabled: ${(err as Error).message}`);
+      await candidate.close().catch(() => {});
+    }
+  }
+
   if (config.transport === "stdio") {
-    mcpServer = await startStdioServer(config, upstreams);
+    mcpServer = await startStdioServer(config, upstreams, browser);
     // Exit when the client closes our stdin.
     process.stdin.on("end", () => void shutdown("stdin closed"));
   } else {
-    httpServer = await startHttpServer(config, upstreams);
+    httpServer = await startHttpServer(config, upstreams, browser);
   }
 
   let shuttingDown = false;
@@ -51,6 +66,7 @@ async function main(): Promise<void> {
     try {
       await stopAllJobs();
       await upstreams?.close();
+      await browser?.close();
       await mcpServer?.close();
       if (httpServer) {
         await new Promise<void>((resolve) => {

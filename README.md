@@ -1,8 +1,8 @@
 # web-io-mcp
 
-Sandboxed MCP server for local coding tools. It exposes file, search, git, and skill tools over **stdio** or authenticated **Streamable HTTP**, and only inside directories you allow.
+Sandboxed MCP server for local coding tools. It exposes file, search, git, skill, and browser tools over **stdio** or authenticated **Streamable HTTP**, and only inside directories you allow.
 
-Requires Node.js 20+.
+Requires Node.js 22+.
 
 ## Quick start
 
@@ -125,6 +125,7 @@ Press `Ctrl+C` to stop. After changing `.env`, stop and start again. After chang
 | `job_log_search` | Search (literal, or `regex: true`) a running or finished job's full saved log with `contextLines`, or slice it with `headLines` / `tailLines`, capped by `maxBytes` |
 | `upstream_servers` | Status of proxied project MCP servers, and reconnecting them. Present only when `MCP_UPSTREAMS` is set; see [Proxy a project's own MCP servers](#proxy-a-projects-own-mcp-servers) |
 | `<server>__<tool>` | A tool of a proxied project MCP server |
+| `browser_*` | Playwright browser tools for driving and reviewing web apps; see [Browser](#browser). Present unless `MCP_ENABLE_BROWSER=false` |
 
 Sensitive names are unreadable and unwritable by every file, search, git, checkpoint and command tool unless `MCP_ALLOW_SENSITIVE=true`. Matching is case-insensitive. The built-in list is `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*` (and other SSH keys), `.git/config`, `.npmrc`, `.netrc`, `credentials`, `credentials.json`, `*.credentials`, `.aws/credentials`, `*.keystore`, `*.jks`, `service-account*.json`, plus `*secret*` / `*secrets*`, which apply to config and data files and to files inside a `secrets` folder, but not to source files such as `useSecret.ts`. Add more with `MCP_DENY_PATTERNS`. `list_dir` shows a denied file's name only, marked `[sensitive: access denied]`. Writes inside `.git/` are always refused, and every git call runs with `safe.bareRepository=explicit` and `core.fsmonitor=false`, so files a client writes cannot make git run code.
 
@@ -154,6 +155,28 @@ Every job's full stdout and stderr is also written to a private log file (mode 0
 `diagnostics` looks for a checker's config file (such as `tsconfig.json` or `gradlew`) at `path` and then in each parent folder up to the root, and runs the first checker it finds. Set `checker` to choose another.
 
 For Gradle it runs `compileDebugKotlin` in the module that contains `path`. A module with product flavors needs its own task, for example `gradleTask: "compileStagingDebugKotlin"`.
+
+## Browser
+
+The server embeds Microsoft's [Playwright MCP](https://github.com/microsoft/playwright-mcp) so an AI client can drive a real Chromium: open your local dev server or your deployed app, read the page, click, type, and look at screenshots. See [ADR 0001](docs/adr/0001-embed-playwright-mcp-in-process.md) for why it is embedded rather than proxied.
+
+Install Chromium once (about 280 MB, cached in `~/Library/Caches/ms-playwright` on macOS):
+
+```bash
+npx playwright install chromium
+```
+
+Without it the server still starts; the first browser call answers with that command.
+
+**Tools.** The names are Playwright's own: `browser_navigate`, `browser_snapshot` (accessibility tree with element refs such as `ref=e5`), `browser_click`, `browser_type`, `browser_fill_form`, `browser_select_option`, `browser_hover`, `browser_drag`, `browser_press_key`, `browser_wait_for`, `browser_take_screenshot`, `browser_evaluate`, `browser_console_messages`, `browser_network_requests`, `browser_handle_dialog`, `browser_resize`, `browser_tabs`, `browser_close`, and the test checks `browser_verify_element_visible`, `browser_verify_text_visible`, `browser_verify_list_visible`, `browser_verify_value`, `browser_generate_locator`. `MCP_BROWSER_CAPS` adds more groups (`storage`, `devtools`, `vision`, `network`, `pdf`). `browser_run_code_unsafe` is never exposed.
+
+**One shared browser.** Every connected client uses the same browser, tabs, and logins. Calls run one at a time. Chromium starts on the first browser call and closes after `MCP_BROWSER_IDLE_MS` (10 minutes) without one; open tabs are lost, logins are not.
+
+**Logging in to your app.** Logins and cookies live in the browser profile (`MCP_BROWSER_PROFILE`, default `~/.web-io-mcp/browser-profile`, always outside the roots). To sign in once, start the server with `MCP_BROWSER_HEADED=true`, have the AI navigate to your app, and log in yourself in the window that opens. Restart headless afterwards; the session is reused. Only one browser can use the profile at a time.
+
+**Files.** Screenshots come back to the client as images. A `filename` argument (screenshots, snapshots, logs) saves a copy and must be inside a root; it is refused when `MCP_READ_ONLY=true`. Without one, output goes to a temporary folder that is deleted on shutdown, as do downloads. Upload and drop `paths` must be existing, non-sensitive files inside a root. `file:` URLs are blocked.
+
+**Network access is not restricted.** The browser reaches any address a normal browser can, including `localhost`, your LAN, and cloud metadata endpoints, and acts with the profile's logins. Anyone who can call this server can do the same, so through a tunnel treat browser access like shell access. `MCP_READ_ONLY` does not limit what the browser clicks: an AI can change data in a deployed app. Set `MCP_ENABLE_BROWSER=false` to turn it off. See [ADR 0002](docs/adr/0002-unrestricted-browser-network-access.md).
 
 ## Proxy a project's own MCP servers
 
@@ -198,6 +221,11 @@ Only list servers you trust: this server runs the command in `.mcp.json` even wh
 | `MCP_PUBLIC_URL` | empty | Public https origin (`https://mcp.example.com`). Turns on OAuth. `start-tunnel.sh <hostname>` sets it for you |
 | `MCP_OAUTH_REDIRECT_HOSTS` | empty | Extra hosts OAuth may return to, besides Gemini, Claude, and ChatGPT |
 | `MCP_OAUTH_STORE` | `~/.web-io-mcp/oauth.json` | Registered OAuth clients and hashed tokens. Keep it outside the allowed roots |
+| `MCP_ENABLE_BROWSER` | `true` | When `false`, no `browser_*` tool is registered. The browser has unrestricted network access; see [Browser](#browser) |
+| `MCP_BROWSER_HEADED` | `false` | Show the browser window, e.g. to log in once |
+| `MCP_BROWSER_PROFILE` | `~/.web-io-mcp/browser-profile` | Saved browser logins and cookies. Must be outside every root |
+| `MCP_BROWSER_IDLE_MS` | `600000` | Close the browser after this long without a browser call (10 min) |
+| `MCP_BROWSER_CAPS` | empty | Extra Playwright tool groups: `storage`, `devtools`, `vision`, `network`, `pdf` |
 | `MCP_HOST` / `MCP_PORT` | `127.0.0.1` / `3847` | HTTP bind address. Keep the host on loopback and publish it with a tunnel |
 
 ## Expose over HTTPS
