@@ -14,6 +14,7 @@ import { registerCheckpointTools } from "./tools/checkpoints.js";
 import { registerAgentStateTools } from "./tools/agent-state.js";
 import { registerUpstreamTools } from "./tools/upstream.js";
 import { registerBrowserTools } from "./tools/browser.js";
+import { registerGeminiTools, spawnerFor } from "./tools/gemini.js";
 import type { BrowserManager } from "./browser/manager.js";
 import type { UpstreamManager } from "./upstream/manager.js";
 import { configureJobLogs } from "./util/jobs.js";
@@ -61,7 +62,12 @@ function buildInstructions(config: Config, upstreams?: UpstreamManager, browser?
       : []),
     ...(browser
       ? [
-          "A shared Chromium browser is available through the browser_* tools, for driving and reviewing web apps (local dev servers and deployed sites). Call browser_navigate, then browser_snapshot to get the page's accessibility tree with element refs (action results show only what changed and link the full snapshot to a server-side file you cannot open), and act with browser_click / browser_type / browser_fill_form using those refs. Use browser_take_screenshot to look at the UI, and the browser_verify_* tools for pass/fail checks. The browser is shared by every client, and logins persist between sessions.",
+          "A shared browser is available through the browser_* tools, for driving and reviewing web apps (local dev servers and deployed sites). Call browser_navigate, then browser_snapshot to get the page's accessibility tree with element refs (action results show only what changed and link the full snapshot to a server-side file you cannot open), and act with browser_click / browser_type / browser_fill_form using those refs. Use browser_take_screenshot to look at the UI, and the browser_verify_* tools for pass/fail checks. The browser is shared by every client, and logins persist between sessions.",
+          ...(config.enableGeminiSpawn
+            ? [
+                "gemini_spawn_chat starts a fresh Gemini conversation with a prompt and returns its reply; use it to hand off a self-contained subtask to a new chat. gemini_read_chat fetches a reply later by URL.",
+              ]
+            : []),
         ]
       : []),
     `Capabilities: ${caps}${browser ? "; browser enabled" : ""}.`,
@@ -96,6 +102,7 @@ export function createMcpServer(config: Config, upstreams?: UpstreamManager, bro
   registerAgentStateTools(ctx);
   if (upstreams?.size) registerUpstreamTools(ctx, upstreams);
   if (browser) registerBrowserTools(ctx, browser);
+  if (browser && config.enableGeminiSpawn) registerGeminiTools(ctx, spawnerFor(browser));
 
   return server;
 }

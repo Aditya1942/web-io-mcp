@@ -5,7 +5,7 @@ import { ConfigError, USAGE, loadConfig } from "./config.js";
 import { startHttpServer } from "./transports/http.js";
 import { startStdioServer } from "./transports/stdio.js";
 import { UpstreamManager } from "./upstream/manager.js";
-import { BrowserManager } from "./browser/manager.js";
+import { BrowserManager, openLoginBrowser } from "./browser/manager.js";
 import { stopAllJobs } from "./util/jobs.js";
 import { log } from "./util/logger.js";
 
@@ -25,6 +25,15 @@ async function main(): Promise<void> {
       process.exit(1);
     }
     throw err;
+  }
+
+  if (argv.includes("--browser-login")) {
+    process.stderr.write(
+      `Opening Chrome with the browser profile (${config.browserProfileDir}).\nSign in, then quit Chrome (Cmd+Q / close all windows) to save. Stop web-io-mcp first: only one browser can use the profile.\n`,
+    );
+    await openLoginBrowser({ profileDir: config.browserProfileDir, chromePath: config.browserChromePath, url: "https://gemini.google.com/app" });
+    process.stderr.write("Chrome closed; the login is saved in the profile.\n");
+    return;
   }
 
   let httpServer: HttpServer | undefined;

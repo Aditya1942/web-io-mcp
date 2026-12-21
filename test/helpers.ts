@@ -40,6 +40,8 @@ export function makeConfig(rootPaths: ProjectRoot[], overrides: Partial<Config> 
     browserProfileDir: "/nonexistent/browser-profile",
     browserIdleMs: 600_000,
     browserCaps: [],
+    browserChromePath: undefined,
+    enableGeminiSpawn: false,
     ...overrides,
   };
 }

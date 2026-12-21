@@ -126,6 +126,7 @@ Press `Ctrl+C` to stop. After changing `.env`, stop and start again. After chang
 | `upstream_servers` | Status of proxied project MCP servers, and reconnecting them. Present only when `MCP_UPSTREAMS` is set; see [Proxy a project's own MCP servers](#proxy-a-projects-own-mcp-servers) |
 | `<server>__<tool>` | A tool of a proxied project MCP server |
 | `browser_*` | Playwright browser tools for driving and reviewing web apps; see [Browser](#browser). Present unless `MCP_ENABLE_BROWSER=false` |
+| `gemini_spawn_chat`, `gemini_read_chat` | Start a new Gemini chat with a prompt and return its reply; see [Spawned Chats](#browser). Present unless `MCP_ENABLE_BROWSER=false` or `MCP_ENABLE_GEMINI_SPAWN=false` |
 
 Sensitive names are unreadable and unwritable by every file, search, git, checkpoint and command tool unless `MCP_ALLOW_SENSITIVE=true`. Matching is case-insensitive. The built-in list is `.env`, `.env.*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa*` (and other SSH keys), `.git/config`, `.npmrc`, `.netrc`, `credentials`, `credentials.json`, `*.credentials`, `.aws/credentials`, `*.keystore`, `*.jks`, `service-account*.json`, plus `*secret*` / `*secrets*`, which apply to config and data files and to files inside a `secrets` folder, but not to source files such as `useSecret.ts`. Add more with `MCP_DENY_PATTERNS`. `list_dir` shows a denied file's name only, marked `[sensitive: access denied]`. Writes inside `.git/` are always refused, and every git call runs with `safe.bareRepository=explicit` and `core.fsmonitor=false`, so files a client writes cannot make git run code.
 
@@ -158,9 +159,9 @@ For Gradle it runs `compileDebugKotlin` in the module that contains `path`. A mo
 
 ## Browser
 
-The server embeds Microsoft's [Playwright MCP](https://github.com/microsoft/playwright-mcp) so an AI client can drive a real Chromium: open your local dev server or your deployed app, read the page, click, type, and look at screenshots. See [ADR 0001](docs/adr/0001-embed-playwright-mcp-in-process.md) for why it is embedded rather than proxied.
+The server embeds Microsoft's [Playwright MCP](https://github.com/microsoft/playwright-mcp) so an AI client can drive a real browser: open your local dev server or your deployed app, read the page, click, type, and look at screenshots. See [ADR 0001](docs/adr/0001-embed-playwright-mcp-in-process.md) for why it is embedded rather than proxied.
 
-Install Chromium once (about 280 MB, cached in `~/Library/Caches/ms-playwright` on macOS):
+The browser is your installed Google Chrome, started by the server and attached over CDP (see [ADR 0003](docs/adr/0003-shared-browser-runs-real-chrome.md)); set `MCP_BROWSER_CHROME_PATH` if it is somewhere unusual. Without Chrome the server falls back to Playwright's bundled Chromium. Install that once (about 280 MB, cached in `~/Library/Caches/ms-playwright` on macOS):
 
 ```bash
 npx playwright install chromium
@@ -170,9 +171,11 @@ Without it the server still starts; the first browser call answers with that com
 
 **Tools.** The names are Playwright's own: `browser_navigate`, `browser_snapshot` (accessibility tree with element refs such as `ref=e5`), `browser_click`, `browser_type`, `browser_fill_form`, `browser_select_option`, `browser_hover`, `browser_drag`, `browser_press_key`, `browser_wait_for`, `browser_take_screenshot`, `browser_evaluate`, `browser_console_messages`, `browser_network_requests`, `browser_handle_dialog`, `browser_resize`, `browser_tabs`, `browser_close`, and the test checks `browser_verify_element_visible`, `browser_verify_text_visible`, `browser_verify_list_visible`, `browser_verify_value`, `browser_generate_locator`. `MCP_BROWSER_CAPS` adds more groups (`storage`, `devtools`, `vision`, `network`, `pdf`). `browser_run_code_unsafe` is never exposed.
 
-**One shared browser.** Every connected client uses the same browser, tabs, and logins. Calls run one at a time. Chromium starts on the first browser call and closes after `MCP_BROWSER_IDLE_MS` (10 minutes) without one; open tabs are lost, logins are not.
+**One shared browser.** Every connected client uses the same browser, tabs, and logins. Calls run one at a time. The browser starts on the first browser call and closes after `MCP_BROWSER_IDLE_MS` (10 minutes) without one; open tabs are lost, logins are not.
 
-**Logging in to your app.** Logins and cookies live in the browser profile (`MCP_BROWSER_PROFILE`, default `~/.web-io-mcp/browser-profile`, always outside the roots). To sign in once, start the server with `MCP_BROWSER_HEADED=true`, have the AI navigate to your app, and log in yourself in the window that opens. Restart headless afterwards; the session is reused. Only one browser can use the profile at a time.
+**Logging in to your app.** Logins and cookies live in the browser profile (`MCP_BROWSER_PROFILE`, default `~/.web-io-mcp/browser-profile`, always outside the roots). To sign in once, stop the server and run `web-io-mcp --browser-login` (from a checkout: `npm start -- --browser-login`). It opens plain Chrome with the profile and nothing automated attached; sign in, then quit Chrome (Cmd+Q). Google refuses sign-in in an automated browser, so use this for Google accounts. Only one browser can use the profile at a time.
+
+**Spawned Chats (Gemini).** `gemini_spawn_chat` starts a new conversation at gemini.google.com in the shared browser, sends a prompt, waits for the reply (default 5 minutes, max 15) and returns it as markdown with the chat URL. The tab is closed afterwards. `gemini_read_chat` reads a chat's latest reply by URL, e.g. after a timeout. It uses the signed-in account's default model. At most 20 run at once, and they do not block other browser calls while waiting. The reply is captured from Gemini's Copy button inside the page, so your clipboard is never touched. Needs Google Chrome and a Google sign-in (`--browser-login`, above). Turn off with `MCP_ENABLE_GEMINI_SPAWN=false`.
 
 **Files.** Screenshots come back to the client as images. A `filename` argument (screenshots, snapshots, logs) saves a copy and must be inside a root; it is refused when `MCP_READ_ONLY=true`. Without one, output goes to a temporary folder that is deleted on shutdown, as do downloads. Upload and drop `paths` must be existing, non-sensitive files inside a root. `file:` URLs are blocked.
 
@@ -226,6 +229,8 @@ Only list servers you trust: this server runs the command in `.mcp.json` even wh
 | `MCP_BROWSER_PROFILE` | `~/.web-io-mcp/browser-profile` | Saved browser logins and cookies. Must be outside every root |
 | `MCP_BROWSER_IDLE_MS` | `600000` | Close the browser after this long without a browser call (10 min) |
 | `MCP_BROWSER_CAPS` | empty | Extra Playwright tool groups: `storage`, `devtools`, `vision`, `network`, `pdf` |
+| `MCP_BROWSER_CHROME_PATH` | auto | Google Chrome executable. Found in the usual install places when unset; without Chrome, bundled Chromium is used |
+| `MCP_ENABLE_GEMINI_SPAWN` | `true` | When `false`, `gemini_spawn_chat` and `gemini_read_chat` are not registered |
 | `MCP_HOST` / `MCP_PORT` | `127.0.0.1` / `3847` | HTTP bind address. Keep the host on loopback and publish it with a tunnel |
 
 ## Expose over HTTPS

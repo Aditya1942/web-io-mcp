@@ -65,6 +65,10 @@ export interface Config {
   browserIdleMs: number;
   /** Extra @playwright/mcp capability groups on top of core, tabs and testing. */
   browserCaps: string[];
+  /** Google Chrome executable for the Shared Browser; undefined = look in the usual install places. */
+  browserChromePath: string | undefined;
+  /** Register the Spawned Chat tools (gemini_spawn_chat, gemini_read_chat). Needs the browser. */
+  enableGeminiSpawn: boolean;
 }
 
 export class ConfigError extends Error {
@@ -176,6 +180,7 @@ function parseCliFlags(argv: string[]): CliFlags {
       }
       case "--help":
       case "-h":
+      case "--browser-login":
         // handled by index.ts
         break;
       default:
@@ -346,6 +351,8 @@ Options:
   --roots <a,b,...>    Comma-separated allowed roots (overrides MCP_ALLOWED_ROOTS)
   --no-auth            Disable bearer auth in HTTP mode (local testing only)
   --env-file <path>    Load environment from a specific .env file
+  --browser-login      Open Chrome with the Browser Profile to sign in (e.g. to Google
+                       for Spawned Chats), then exit when the window closes
   -h, --help           Show this help
 
 Environment: see .env.example (MCP_AUTH_TOKEN, MCP_ALLOWED_ROOTS, MCP_PROJECTS,
@@ -455,6 +462,8 @@ export function loadConfig(argv: string[] = process.argv.slice(2)): Config {
     browserProfileDir: parseProfileDir(env.MCP_BROWSER_PROFILE, roots),
     browserIdleMs: parsePositiveInt(env.MCP_BROWSER_IDLE_MS, 600_000, "MCP_BROWSER_IDLE_MS"),
     browserCaps: parseBrowserCaps(env.MCP_BROWSER_CAPS),
+    browserChromePath: env.MCP_BROWSER_CHROME_PATH?.trim() ? expandHome(env.MCP_BROWSER_CHROME_PATH.trim()) : undefined,
+    enableGeminiSpawn: env.MCP_ENABLE_GEMINI_SPAWN?.trim().toLowerCase() !== "false",
     denyPatterns: allowSensitive ? [] : [...DEFAULT_DENY_PATTERNS, ...splitList(env.MCP_DENY_PATTERNS)],
   };
 }
@@ -474,5 +483,6 @@ export function capabilitiesOf(config: Config) {
     shellMaxTimeoutMs: config.shellMaxTimeoutMs,
     sensitiveFilesBlocked: !config.allowSensitive,
     browser: config.enableBrowser,
+    geminiSpawn: config.enableBrowser && config.enableGeminiSpawn,
   };
 }

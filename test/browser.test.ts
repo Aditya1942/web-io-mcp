@@ -69,9 +69,10 @@ class FakePlaywright {
             listeners.forEach((l) => l());
           },
           once: (_event: "close", cb: () => void) => void listeners.push(cb),
+          newPage: async () => ({ close: async () => {} }),
         };
         this.context = context;
-        return context;
+        return { context, chrome: false };
       },
     };
   }
@@ -160,6 +161,49 @@ describe("browser tools", () => {
     expect(browser.isOpen).toBe(false);
   });
 
+  it("keeps the browser open past the idle timeout while something holds it", async () => {
+    await setup({ browserIdleMs: 50 });
+    await client.callTool({ name: "browser_navigate", arguments: { url: "http://localhost" } });
+    const release = browser.hold();
+    await new Promise((r) => setTimeout(r, 120));
+    expect(fake.closes).toBe(0);
+    release();
+    release(); // a second call is harmless
+    await new Promise((r) => setTimeout(r, 120));
+    expect(fake.closes).toBe(1);
+  });
+
+  it("runs exclusive work in the same queue as browser calls", async () => {
+    await setup();
+    const call = client.callTool({ name: "browser_navigate", arguments: { url: "http://localhost", ms: 40 } });
+    await new Promise((r) => setTimeout(r, 5));
+    let seen: { started: number; active: number } | undefined;
+    await browser.exclusive(async () => {
+      seen = { started: fake.calls.length, active: fake.active };
+    });
+    await call;
+    // The call had started, and had finished before the exclusive work ran.
+    expect(seen).toEqual({ started: 1, active: 0 });
+  });
+
+  it("registers the Spawned Chat tools only when enabled", async () => {
+    await setup({ enableGeminiSpawn: true });
+    let names = (await client.listTools()).tools.map((t) => t.name);
+    expect(names).toEqual(expect.arrayContaining(["gemini_spawn_chat", "gemini_read_chat"]));
+    await client.close();
+    await browser.close();
+    await setup({ enableGeminiSpawn: false });
+    names = (await client.listTools()).tools.map((t) => t.name);
+    expect(names.some((n) => n.startsWith("gemini_"))).toBe(false);
+  });
+
+  it("explains that Spawned Chats need Chrome when the browser is Chromium", async () => {
+    await setup({ enableGeminiSpawn: true });
+    const r = await client.callTool({ name: "gemini_spawn_chat", arguments: { prompt: "hi" } });
+    expect((r as TextResult).isError).toBe(true);
+    expect(text(r)).toMatch(/need Google Chrome/);
+  });
+
   it("blocks file: URLs", async () => {
     await setup();
     for (const [name, args] of [
@@ -243,6 +287,8 @@ describe("browser config", () => {
     expect(c.browserIdleMs).toBe(600_000);
     expect(c.browserCaps).toEqual([]);
     expect(c.browserProfileDir).toBe(path.join(os.homedir(), ".web-io-mcp", "browser-profile"));
+    expect(c.enableGeminiSpawn).toBe(true);
+    expect(c.browserChromePath).toBeUndefined();
   });
 
   it("reads the browser settings", () => {
@@ -250,7 +296,11 @@ describe("browser config", () => {
     process.env.MCP_BROWSER_HEADED = "true";
     process.env.MCP_BROWSER_IDLE_MS = "5000";
     process.env.MCP_BROWSER_CAPS = "storage, devtools";
+    process.env.MCP_ENABLE_GEMINI_SPAWN = "false";
+    process.env.MCP_BROWSER_CHROME_PATH = "/opt/chrome";
     const c = loadConfig(["--stdio"]);
+    expect(c.enableGeminiSpawn).toBe(false);
+    expect(c.browserChromePath).toBe("/opt/chrome");
     expect(c.enableBrowser).toBe(false);
     expect(c.browserHeaded).toBe(true);
     expect(c.browserIdleMs).toBe(5000);

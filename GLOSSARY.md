@@ -35,3 +35,7 @@ _Avoid_: Session, per-client browser
 **Browser Profile**:
 The Shared Browser's saved logins and cookies, kept on disk outside every Root so they outlive the browser closing.
 _Avoid_: User data dir, storage state, session
+
+**Spawned Chat**:
+A new Gemini conversation started in the Shared Browser on a client's behalf, seeded with a prompt the client supplies, whose reply is returned to that client.
+_Avoid_: Session, sub-agent, new session
